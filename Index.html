@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Luau Studio Shield</title>
+<style>
+:root{color-scheme:dark;--bg:#090d18;--panel:#111a2b;--line:#293956;--txt:#edf3ff;--muted:#91a2bd;--a:#8065ff;--ok:#45d6a5;--warn:#f0bf65;--bad:#ff7887}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 85% 0,#252052 0,transparent 38%),var(--bg);color:var(--txt);font:15px system-ui,Arial}main{max-width:980px;margin:auto;padding:22px 15px 48px}.head{display:flex;align-items:center;gap:12px;margin-bottom:20px}.logo{width:46px;height:46px;border-radius:15px;background:linear-gradient(135deg,#8065ff,#26c9ad);display:grid;place-items:center;font-size:23px;font-weight:900}.eyebrow{font-size:10px;letter-spacing:2px;color:#a99aff;font-weight:900}.title{font-size:25px;margin:1px 0;font-weight:850}.sub{color:var(--muted);margin:0;font-size:13px}.card{background:#111a2bf2;border:1px solid var(--line);border-radius:17px;padding:16px;margin:13px 0}.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}label{font-weight:750}textarea{width:100%;min-height:220px;resize:vertical;background:#080e1a;border:1px solid #2b3b57;border-radius:12px;color:#dce8ff;padding:13px;font:13px/1.55 ui-monospace,Consolas,monospace;outline:none}textarea:focus{border-color:var(--a)}.small{font-size:12px;color:var(--muted);line-height:1.5}.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:11px;margin:12px 0}.opts label{display:flex;align-items:center;gap:8px;font-size:13px;color:#d4def0}input{accent-color:var(--a)}button{border:0;border-radius:11px;padding:12px 15px;background:#293957;color:white;font-weight:800;cursor:pointer}button.main{background:linear-gradient(110deg,#8065ff,#5142d9);flex:1}button:active{transform:scale(.985)}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}.status{color:var(--ok);font-size:13px;min-height:19px;margin-top:10px}.stats{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.pill{padding:6px 10px;border-radius:999px;background:#202d44;color:#cbd8ef;font-size:12px}.issue{border:1px solid var(--line);border-radius:11px;padding:11px;margin:8px 0;background:#0c1422}.issue strong{display:block;font-size:13px}.issue p{margin:5px 0 0;color:#aebdd4;font-size:12px;line-height:1.45}.sev{font-size:10px;font-weight:900;text-transform:uppercase;margin-right:6px}.high{color:var(--bad)}.med{color:var(--warn)}.low{color:#8eb8ff}.good{color:var(--ok)}.notice{padding:12px;border:1px solid #66512a;background:#2c2415;color:#f4d89b;border-radius:12px;font-size:12px;line-height:1.5}.empty{color:var(--muted);font-size:13px;padding:8px 0}.foot{text-align:center;color:#71819d;font-size:11px;margin-top:20px}
+</style></head>
+<body><main>
+<header class="head"><div class="logo">S</div><div><div class="eyebrow">ROBLOX • LUAU</div><h1 class="title">Luau Studio Shield</h1><p class="sub">Revisão estática + ofuscação conservadora, no próprio dispositivo</p></div></header>
+<section class="card">
+ <div class="bar"><label for="src">1. Código Luau</label><span class="pill">Processamento local</span></div>
+ <textarea id="src" spellcheck="false" placeholder="Cola aqui o teu script Luau..."></textarea>
+ <div class="small">Não envia o teu código para nenhum servidor. Faz uma cópia do original antes de transformar.</div>
+ <div class="actions"><button class="main" id="review">⌕ Rever script</button><button id="reset">Limpar</button></div>
+ <div class="status" id="status"></div>
+</section>
+<section class="card">
+ <div class="bar"><label>2. Relatório da revisão</label><span class="pill" id="count">Ainda não analisado</span></div>
+ <div id="report" class="empty">Carrega em “Rever script” para procurar padrões que merecem atenção.</div>
+</section>
+<section class="card">
+ <div class="bar"><label>3. Opções de ofuscação</label><span class="pill">Conservadora</span></div>
+ <div class="opts">
+  <label><input type="checkbox" id="comments" checked> Remover comentários</label>
+  <label><input type="checkbox" id="compact" checked> Compactar espaços</label>
+  <label><input type="checkbox" id="strings"> Codificar strings simples</label>
+ </div>
+ <p class="small">A codificação só transforma strings curtas e simples sem escapes. Strings complexas ficam intactas para reduzir o risco de mudar o comportamento. Não renomeia variáveis automaticamente: isso exige análise real de escopos e pode quebrar scripts Roblox.</p>
+ <div class="actions"><button class="main" id="obfuscate"> Ofuscar código 15v</button></div>
+</section>
+<section class="card">
+ <div class="bar"><label for="out">4. Código transformado</label><span class="pill" id="outsize">0 caracteres</span></div>
+ <textarea id="out" spellcheck="false" placeholder="O resultado aparece aqui..." readonly></textarea>
+ <div class="actions"><button class="main" id="copy">Copiar resultado</button><button id="save">Guardar .lua</button></div>
+ <div class="status" id="outstatus"></div>
+</section>
+<div class="notice"><b>Limite importante:</b> esta página faz análise estática por padrões e transformações conservadoras; não é um compilador nem um ofuscador profissional. Não consegue provar que o script está seguro ou livre de erros. Testa sempre no Roblox Studio. Não uses ofuscação para esconder código malicioso, roubar dados ou contornar sistemas de segurança.</div>
+<div class="foot">Luau Studio Shield • versão local</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let lastReview=null;
+function tokenize(s){
+ const t=[];let i=0,line=1;
+ const push=(type,start,end,ln)=>t.push({type,v:s.slice(start,end),line:ln});
+ while(i<s.length){
+  let st=i,ln=line,c=s[i];
+  if(c==='\n'){line++;i++;continue}
+  if(/\s/.test(c)){i++;continue}
+  if(s.startsWith('--',i)){
+   // Luau/Lua line comments and long comments.
+   const m=s.slice(i).match(/^--\[(=*)\[/);
+   if(m){const close=']'+m[1]+']';let e=s.indexOf(close,i+m[0].length);if(e<0)e=s.length- close.length;i=e+close.length;const part=s.slice(st,i);line+=(part.match(/\n/g)||[]).length;push('comment',st,i,ln);continue}
+   while(i<s.length&&s[i]!=='\n')i++;push('comment',st,i,ln);continue;
+  }
+  if(c==='"'||c==="'"){
+   const q=c;i++;let esc=false;
+   while(i<s.length){const x=s[i++];if(x==='\n')line++;if(esc){esc=false;continue}if(x==='\\'){esc=true;continue}if(x===q)break}
+   push('string',st,i,ln);continue;
+  }
+  if(c==='['){const m=s.slice(i).match(/^\[(=*)\[/);if(m){const close=']'+m[1]+']';let e=s.indexOf(close,i+m[0].length);if(e<0)e=s.length-close.length;i=e+close.length;const part=s.slice(st,i);line+=(part.match(/\n/g)||[]).length;push('string',st,i,ln);continue}}
+  if(/[A-Za-z_]/.test(c)){i++;while(i<s.length&&/[A-Za-z0-9_]/.test(s[i]))i++;push('id',st,i,ln);continue}
+  if(/[0-9]/.test(c)){i++;while(i<s.length&&/[A-Za-z0-9_.]/.test(s[i]))i++;push('number',st,i,ln);continue}
+  const op=['...','..','==','~=','<=','>=','+=','-=','*=','/=','//','->','::'].find(x=>s.startsWith(x,i));
+  i+=op?op.length:1;push('symbol',st,i,ln);
+ }
+ return t;
+}
+function review(code){
+ const toks=tokenize(code),issues=[];
+ const add=(sev,title,desc,line=1)=>issues.push({sev,title,desc,line});
+ if(!code.trim())add('high','Código vazio','Cola um script antes de fazer a revisão.');
+ const checks=[
+  [/\bloadstring\s*\(/,'high','Execução dinâmica (loadstring)','Executa texto como código. Confirma cuidadosamente a origem do conteúdo.'],
+  [/\bHttpService\b/,'med','Acesso a HTTP','Confirma se as chamadas HTTP são necessárias e se os dados enviados não são privados.'],
+  [/\bwhile\s+true\s+do\b/,'med','Ciclo while true','Confirma que existe uma condição de saída, espera adequada ou mecanismo de controlo.'],
+  [/\brepeat\b[\s\S]{0,300}?\buntil\b/,'low','Ciclo repeat-until','Verifica se a condição de saída pode ser atingida.'],
+  [/\bgetfenv\s*\(|\bsetfenv\s*\(/,'med','Manipulação de ambiente','Pode tornar o comportamento mais difícil de analisar e depurar.'],
+  [/\bgame\s*:\s*GetService\s*\(\s*["']Players["']\s*\)/,'low','Acesso a Players','Garante que validas jogadores e permissões no servidor quando necessário.'],
+  [/\bRemoteEvent\b|\bRemoteFunction\b/,'med','Remote encontrado','Valida no servidor todos os argumentos e permissões recebidos do cliente.'],
+  [/\bInstance\s*\.\s*new\s*\(/,'low','Criação de instâncias','Confirma que as instâncias são destruídas quando deixam de ser necessárias.'],
+  [/\btask\s*\.\s*wait\s*\(\s*0\s*\)|\bwait\s*\(\s*0\s*\)/,'med','Espera de zero segundos','Pode criar ciclos muito frequentes; confirma se é mesmo necessário.'],
+  [/\bpcall\s*\(/,'low','Tratamento de erros com pcall','Confirma que os erros não são ignorados silenciosamente.'],
+  [/\brequire\s*\(\s*\d+\s*\)/,'med','require com ID numérico','Confirma que o módulo é confiável e que tens autorização para o usar.']
+ ];
+ for(const [re,sev,title,desc] of checks){const m=re.exec(code);if(m){const line=code.slice(0,m.index).split('\n').length;add(sev,title,desc,line)}}
+ // Basic structural checks, deliberately reported as hints rather than parser errors.
+ const opens=toks.filter(x=>x.type==='id'&&['function','if','for','while','do','repeat'].includes(x.v)).length;
+ const ends=toks.filter(x=>x.type==='id'&&x.v==='end').length;
+ const repeats=toks.filter(x=>x.type==='id'&&x.v==='repeat').length;
+ const untils=toks.filter(x=>x.type==='id'&&x.v==='until').length;
+ if(opens>ends+untils)add('med','Possível bloco sem fecho','A contagem simples sugere blocos sem end/until. Isto não substitui a validação do parser Luau.');
+ if(ends>opens)add('low','Possível end extra','A contagem simples encontrou mais end do que palavras de abertura; confirma no Studio.');
+ if(!issues.length)add('good','Nenhum padrão de risco óbvio','A análise não encontrou os padrões configurados. Isto não garante que o script esteja correto ou seguro.');
+ return {toks,issues};
+}
+function stripComments(tokens){return tokens.filter(x=>x.type!=='comment').map(x=>x.v).join(' ')}
+function simpleString(token){
+ const q=token[0];if(token[token.length-1]!==q)return null;
+ const body=token.slice(1,-1);
+ if(/[\\\n\r]/.test(body))return null;
+ const bytes=Array.from(new TextEncoder().encode(body));
+ if(bytes.length>80)return null;
+ return 'string.char('+bytes.join(',')+')';
+}
+function needsSpace(a,b){
+ if(!a||!b)return false;
+ const word=c=>/[A-Za-z0-9_]/.test(c||'');
+ if(word(a[a.length-1])&&word(b[0]))return true;
+ if(a.endsWith('-')&&b.startsWith('-'))return true;
+ if(a.endsWith('.')&&b.startsWith('.'))return true;
+ if(a.endsWith('/')&&b.startsWith('/'))return true;
+ if(a.endsWith('<')&&b.startsWith('<'))return true;
+ return false;
+}
+function transform(code){
+ let toks=tokenize(code).filter(x=>!($('comments').checked&&x.type==='comment'));
+ if($('strings').checked)toks=toks.map(x=>x.type==='string'&&!x.v.startsWith('[')?{...x,v:simpleString(x.v)||x.v}:x);
+ if(!$('compact').checked)return toks.map(x=>x.v).join(' ');
+ let out='',prev='';
+ for(const x of toks){if(needsSpace(prev,x.v))out+=' ';out+=x.v;prev=x.v}
+ return out;
+}
+function renderReport(r){
+ const root=$('report');root.innerHTML='';
+ $('count').textContent=r.issues.length+' observação(ões)';
+ for(const x of r.issues){
+  const d=document.createElement('div');d.className='issue';
+  const sev=x.sev==='high'?'high':x.sev==='med'?'med':x.sev==='good'?'good':'low';
+  d.innerHTML='<strong><span class="sev '+sev+'">'+({high:'ALTO',med:'ATENÇÃO',low:'INFO',good:'OK'}[x.sev])+'</span>'+escapeHtml(x.title)+'</strong><p>Linha '+x.line+' — '+escapeHtml(x.desc)+'</p>';
+  root.appendChild(d);
+ }
+}
+function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+$('review').onclick=()=>{
+ const s=$('src').value;
+ try{lastReview=review(s);renderReport(lastReview);$('status').textContent='Revisão concluída. Lê as observações antes de usar o script.'}
+ catch(e){$('status').textContent='Erro ao analisar: '+e.message}
+};
+$('obfuscate').onclick=()=>{
+ const s=$('src').value;if(!s.trim()){$('status').textContent='Cola um script primeiro.';return}
+ try{$('out').value=transform(s);$('outsize').textContent=$('out').value.length+' caracteres';$('outstatus').textContent='Transformação concluída. Volta a rever e testa no Roblox Studio.';if(!lastReview){lastReview=review(s);renderReport(lastReview)}}catch(e){$('outstatus').textContent='Não foi possível transformar: '+e.message}
+};
+$('copy').onclick=async()=>{if(!$('out').value){$('outstatus').textContent='Ainda não há resultado.';return}try{await navigator.clipboard.writeText($('out').value);$('outstatus').textContent='Copiado!'}catch(e){$('out').select();document.execCommand('copy');$('outstatus').textContent='Texto selecionado para copiar.'}};
+$('save').onclick=()=>{const v=$('out').value;if(!v){$('outstatus').textContent='Ainda não há resultado.';return}const a=document.createElement('a'),u=URL.createObjectURL(new Blob([v],{type:'text/plain;charset=utf-8'}));a.href=u;a.download='luau-shield.lua';a.click();URL.revokeObjectURL(u)};
+$('reset').onclick=()=>{$('src').value='';$('out').value='';$('report').textContent='Carrega em “Rever script” para procurar padrões que merecem atenção.';$('count').textContent='Ainda não analisado';$('outsize').textContent='0 caracteres';$('status').textContent='';$('outstatus').textContent='';lastReview=null};
+</script></body></html>
